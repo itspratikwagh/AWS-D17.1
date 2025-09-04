@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS D17.1 Weld Defect Evaluator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            color: white;
+            text-align: center;
+            padding: 30px 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .section {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 25px;
+        }
+
+        .section h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+
+        input, select, textarea {
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .btn-success {
+            background: #27ae60;
+        }
+
+        .btn-success:hover {
+            background: #219a52;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+
+        .defect-entry {
+            border: 2px solid #ecf0f1;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            background: #fafafa;
+        }
+
+        .defect-list {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            background: white;
+        }
+
+        .defect-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border: 1px solid #eee;
+            border-radius: 5px;
+            margin-bottom: 8px;
+            background: white;
+        }
+
+        .defect-info {
+            flex-grow: 1;
+        }
+
+        .defect-type {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .defect-details {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .status-indicator {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-pass {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-fail {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .results-section {
+            display: none;
+        }
+
+        .results-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .summary-card {
+            text-align: center;
+            padding: 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+        }
+
+        .card-pass {
+            background: linear-gradient(135deg, #27ae60, #2ecc71);
+        }
+
+        .card-fail {
+            background: linear-gradient(135deg, #e74c3c, #ec7063);
+        }
+
+        .card-info {
+            background: linear-gradient(135deg, #3498db, #5dade2);
+        }
+
+        .evaluation-details {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .evaluation-header {
+            background: #34495e;
+            color: white;
+            padding: 15px 20px;
+            font-weight: 600;
+        }
+
+        .evaluation-content {
+            padding: 20px;
+        }
+
+        .cluster-info {
+            background: #e8f4f8;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 0 5px 5px 0;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .position-help {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+
+        .position-diagram {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin: 15px 0;
+        }
+
+        .weld-visual {
+            flex-shrink: 0;
+            width: 300px;
+            height: 200px;
+            border: 2px solid #333;
+            border-radius: 5px;
+            background: linear-gradient(to right, #e8e8e8 0%, #f5f5f5 50%, #e8e8e8 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .weld-centerline {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: #2c3e50;
+            transform: translateY(-50%);
+        }
+
+        .weld-centerline::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 8px;
+            height: 8px;
+            background: #e74c3c;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 0 2px white, 0 0 0 4px #e74c3c;
+        }
+
+        .axis-label {
+            position: absolute;
+            font-weight: 600;
+            font-size: 12px;
+            color: #2c3e50;
+        }
+
+        .x-axis {
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .y-axis {
+            right: -45px;
+            top: 50%;
+            transform: translateY(-50%) rotate(90deg);
+        }
+
+        .position-arrows {
+            position: absolute;
+        }
+
+        .arrow-x {
+            bottom: -15px;
+            left: 10px;
+            right: 10px;
+            height: 0;
+            border-bottom: 2px solid #3498db;
+        }
+
+        .arrow-x::before,
+        .arrow-x::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            width: 0;
+            height: 0;
+            border: 4px solid transparent;
+        }
+
+        .arrow-x::before {
+            left: -4px;
+            border-right-color: #3498db;
+        }
+
+        .arrow-x::after {
+            right: -4px;
+            border-left-color: #3498db;
+        }
+
+        .arrow-y {
+            right: -15px;
+            top: 10px;
+            bottom: 10px;
+            width: 0;
+            border-right: 2px solid #27ae60;
+        }
+
+        .arrow-y::before,
+        .arrow-y::after {
+            content: '';
+            position: absolute;
+            right: -4px;
+            width: 0;
+            height: 0;
+            border: 4px solid transparent;
+        }
+
+        .arrow-y::before {
+            top: -4px;
+            border-bottom-color: #27ae60;
+        }
+
+        .arrow-y::after {
+            bottom: -4px;
+            border-top-color: #27ae60;
+        }
+
+        .coordinate-examples {
+            flex-grow: 1;
+            padding-left: 20px;
+        }
+
+        .example-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 5px;
+            border-left: 4px solid #3498db;
+        }
+
+        .example-coords {
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-right: 10px;
+            min-width: 80px;
+        }
+
+        .toggle-help {
+            color: #3498db;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: underline;
+            margin-left: 10px;
+        }
+
+        .toggle-help:hover {
+            color: #2980b9;
+        }
+
+        @media (max-width: 768px) {
+            .position-diagram {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .weld-visual {
+                width: 250px;
+                height: 150px;
+            }
+
+            .coordinate-examples {
+                padding-left: 0;
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media print {
+            body {
+                background: white;
+            }
+            
+            .btn, .defect-entry, .section:not(.results-section) {
+                display: none !important;
+            }
+            
+            .results-section {
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>AWS D17.1 Weld Defect Evaluator</h1>
+            <p>Professional weld inspection and acceptance criteria evaluation tool</p>
+        </div>
+
+        <!-- Weld Setup Section -->
+        <div class="section" id="setup-section">
+            <h2>Weld Setup Information</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="inspector-name">Inspector Name:</label>
+                    <input type="text" id="inspector-name" placeholder="Enter inspector name">
+                </div>
+                <div class="form-group">
+                    <label for="inspection-date">Inspection Date:</label>
+                    <input type="date" id="inspection-date">
+                </div>
+                <div class="form-group">
+                    <label for="weld-id">Weld ID:</label>
+                    <input type="text" id="weld-id" placeholder="Enter weld identification">
+                </div>
+                <div class="form-group">
+                    <label for="weld-class">Weld Class:</label>
+                    <select id="weld-class">
+                        <option value="">Select Class</option>
+                        <option value="A">Class A</option>
+                        <option value="B">Class B</option>
+                        <option value="C">Class C</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="material-thickness">Material Thickness (inches):</label>
+                    <input type="number" id="material-thickness" step="0.001" min="0.001" placeholder="0.000">
+                </div>
+                <div class="form-group">
+                    <label for="weld-type">Weld Type:</label>
+                    <select id="weld-type">
+                        <option value="">Select Type</option>
+                        <option value="groove">Groove Weld</option>
+                        <option value="other">Other Weld Type</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Defect Entry Section -->
+        <div class="section" id="defect-section">
+            <h2>Defect Entry</h2>
+            <div class="defect-entry">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="defect-type">Defect Type:</label>
+                        <select id="defect-type">
+                            <option value="">Select Defect Type</option>
+                            <option value="cracks">Cracks</option>
+                            <option value="overlap">Overlap (Cold Lap)</option>
+                            <option value="incomplete-fusion">Incomplete Fusion</option>
+                            <option value="incomplete-penetration">Incomplete Penetration</option>
+                            <option value="porosity-surface">Porosity - Surface</option>
+                            <option value="porosity-subsurface">Porosity - Subsurface</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="defect-size">Defect Size (inches):</label>
+                        <input type="number" id="defect-size" step="0.001" min="0.001" placeholder="0.000">
+                    </div>
+                    <div class="form-group">
+                        <label for="defect-position-x">Position X - Distance Along Weld (inches):</label>
+                        <input type="number" id="defect-position-x" step="0.1" min="0" placeholder="0.0">
+                        <small style="color: #666; font-size: 12px; margin-top: 4px; display: block;">
+                            Measured from the start of the weld (0 = weld start)
+                        </small>
+                    </div>
+                    <div class="form-group">
+                        <label for="defect-position-y">Position Y - Distance From Centerline (inches):</label>
+                        <input type="number" id="defect-position-y" step="0.1" placeholder="0.0">
+                        <small style="color: #666; font-size: 12px; margin-top: 4px; display: block;">
+                            Positive = above centerline, Negative = below centerline, 0 = on centerline
+                        </small>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-top: 15px;">
+                    <label for="defect-notes">Additional Notes (optional):</label>
+                    <textarea id="defect-notes" rows="2" placeholder="Enter any additional observations or notes"></textarea>
+                </div>
+                <div style="margin-top: 15px;">
+                    <button class="btn" onclick="addDefect()">Add Defect</button>
+                    <button class="btn btn-secondary" onclick="clearDefectForm()">Clear Form</button>
+                    <span class="toggle-help" onclick="togglePositionHelp()">📍 Need help with positioning?</span>
+                </div>
+            </div>
+
+            <!-- Position Help Section -->
+            <div class="position-help hidden" id="position-help">
+                <h4 style="margin-bottom: 15px; color: #2c3e50;">🎯 Understanding Defect Positioning</h4>
+                
+                <div class="position-diagram">
+                    <div class="weld-visual">
+                        <div class="weld-centerline"></div>
+                        <div class="position-arrows">
+                            <div class="arrow-x"></div>
+                            <div class="arrow-y"></div>
+                        </div>
+                        <div class="axis-label x-axis">X-Axis (Along Weld)</div>
+                        <div class="axis-label y-axis">Y-Axis (Across Weld)</div>
+                    </div>
+                    
+                    <div class="coordinate-examples">
+                        <h5 style="margin-bottom: 12px; color: #2c3e50;">Position Examples:</h5>
+                        
+                        <div class="example-item">
+                            <span class="example-coords">(2.5, 0)</span>
+                            <span>Defect at 2.5" along weld, on centerline</span>
+                        </div>
+                        
+                        <div class="example-item">
+                            <span class="example-coords">(1.0, 0.25)</span>
+                            <span>Defect at 1" along weld, 0.25" above centerline</span>
+                        </div>
+                        
+                        <div class="example-item">
+                            <span class="example-coords">(3.75, -0.1)</span>
+                            <span>Defect at 3.75" along weld, 0.1" below centerline</span>
+                        </div>
+                        
+                        <div class="example-item">
+                            <span class="example-coords">(0.5, 0.4)</span>
+                            <span>Defect near weld start, 0.4" above centerline</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 5px; padding: 12px; margin-top: 15px;">
+                    <strong>💡 Pro Tips:</strong>
+                    <ul style="margin: 8px 0 0 20px; font-size: 14px;">
+                        <li><strong>X-Position:</strong> Always measure from the same starting point of the weld</li>
+                        <li><strong>Y-Position:</strong> Use positive numbers for defects above the weld centerline, negative for below</li>
+                        <li><strong>Centerline (Y=0):</strong> The middle of the weld bead or joint</li>
+                        <li><strong>Accuracy:</strong> Precise positioning helps with spacing and clustering calculations</li>
+                    </ul>
+                </div>
+            </div>
+
+            <h3 style="margin: 25px 0 15px 0;">Recorded Defects</h3>
+            <div class="defect-list" id="defect-list">
+                <p style="text-align: center; color: #666; font-style: italic;">No defects recorded yet</p>
+            </div>
+
+            <div style="margin-top: 20px; text-align: center;">
+                <button class="btn btn-success" onclick="evaluateWeld()" id="evaluate-btn" disabled>Evaluate Weld</button>
+                <button class="btn btn-secondary" onclick="clearAllDefects()">Clear All Defects</button>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div class="section results-section" id="results-section">
+            <h2>Evaluation Results</h2>
+            <div class="results-summary" id="results-summary">
+                <!-- Summary cards will be populated by JavaScript -->
+            </div>
+            <div class="evaluation-details" id="evaluation-details">
+                <!-- Detailed evaluation results will be populated by JavaScript -->
+            </div>
+            <div style="margin-top: 20px; text-align: center;">
+                <button class="btn" onclick="printReport()">Print Report</button>
+                <button class="btn btn-secondary" onclick="startNewEvaluation()">New Evaluation</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let defects = [];
+        let weldSetup = {};
+        let evaluationResults = {};
+
+        // AWS D17.1 Acceptance Criteria Data
+        const acceptanceCriteria = {
+            'cracks': {
+                A: { allowed: false },
+                B: { allowed: false },
+                C: { allowed: false }
+            },
+            'overlap': {
+                A: { allowed: false },
+                B: { allowed: false },
+                C: { allowed: false }
+            },
+            'incomplete-fusion': {
+                A: { allowed: false },
+                B: { allowed: false },
+                C: { allowed: false }
+            },
+            'incomplete-penetration': {
+                A: { allowed: false, grooveOnly: true },
+                B: { allowed: false, grooveOnly: true },
+                C: { allowed: false, grooveOnly: true }
+            },
+            'porosity-surface': {
+                A: {
+                    individualMax: (T) => Math.min(0.25 * T, 0.030),
+                    spacingMin: (largestAdjacent) => 8 * largestAdjacent,
+                    accumulatedMax: (T) => Math.min(1 * T, 0.12)
+                },
+                B: {
+                    individualMax: (T) => Math.min(0.33 * T, 0.060),
+                    spacingMin: (largestAdjacent) => 4 * largestAdjacent,
+                    accumulatedMax: (T) => Math.min(1.33 * T, 0.24)
+                },
+                C: {
+                    individualMax: (T) => Math.min(0.50 * T, 0.090),
+                    spacingMin: (largestAdjacent) => 2 * largestAdjacent,
+                    accumulatedMax: (T) => Math.min(2 * T, 0.36)
+                }
+            },
+            'porosity-subsurface': {
+                A: {
+                    individualMax: (T) => Math.min(0.33 * T, 0.060),
+                    spacingMin: (largestAdjacent) => 4 * largestAdjacent,
+                    accumulatedMax: (T) => Math.min(1.33 * T, 0.24)
+                },
+                B: {
+                    individualMax: (T) => Math.min(0.50 * T, 0.090),
+                    spacingMin: (largestAdjacent) => 2 * largestAdjacent,
+                    accumulatedMax: (T) => Math.min(2 * T, 0.36)
+                },
+                C: {
+                    applicable: false
+                }
+            }
+        };
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('inspection-date').valueAsDate = new Date();
+            
+            // Update defect type options based on weld type
+            document.getElementById('weld-type').addEventListener('change', updateDefectTypeOptions);
+        });
+
+        function updateDefectTypeOptions() {
+            const weldType = document.getElementById('weld-type').value;
+            const defectTypeSelect = document.getElementById('defect-type');
+            const incompletePenetrationOption = defectTypeSelect.querySelector('option[value="incomplete-penetration"]');
+            
+            if (weldType === 'groove') {
+                incompletePenetrationOption.style.display = 'block';
+            } else {
+                incompletePenetrationOption.style.display = 'none';
+                if (defectTypeSelect.value === 'incomplete-penetration') {
+                    defectTypeSelect.value = '';
+                }
+            }
+        }
+
+        function togglePositionHelp() {
+            const helpSection = document.getElementById('position-help');
+            const toggleText = document.querySelector('.toggle-help');
+            
+            if (helpSection && helpSection.classList.contains('hidden')) {
+                helpSection.classList.remove('hidden');
+                if (toggleText) toggleText.innerHTML = '📍 Hide positioning guide';
+            } else if (helpSection) {
+                helpSection.classList.add('hidden');
+                if (toggleText) toggleText.innerHTML = '📍 Need help with positioning?';
+            }
+        }
+
+        function addDefect() {
+            // Validate required fields
+            const requiredFields = ['defect-type', 'defect-size', 'defect-position-x', 'defect-position-y'];
+            let isValid = true;
+            
+            for (let fieldId of requiredFields) {
+                const field = document.getElementById(fieldId);
+                if (!field.value) {
+                    field.style.borderColor = '#e74c3c';
+                    isValid = false;
+                } else {
+                    field.style.borderColor = '#ddd';
+                }
+            }
+            
+            if (!isValid) {
+                alert('Please fill in all required defect information fields.');
+                return;
+            }
+
+            // Create defect object
+            const defect = {
+                id: Date.now(),
+                type: document.getElementById('defect-type').value,
+                size: parseFloat(document.getElementById('defect-size').value),
+                positionX: parseFloat(document.getElementById('defect-position-x').value),
+                positionY: parseFloat(document.getElementById('defect-position-y').value),
+                notes: document.getElementById('defect-notes').value || ''
+            };
+
+            // Add to defects array
+            defects.push(defect);
+            
+            // Update display
+            updateDefectList();
+            clearDefectForm();
+            
+            // Enable evaluation button
+            document.getElementById('evaluate-btn').disabled = false;
+        }
+
+        function removeDefect(defectId) {
+            defects = defects.filter(d => d.id !== defectId);
+            updateDefectList();
+            
+            if (defects.length === 0) {
+                document.getElementById('evaluate-btn').disabled = true;
+            }
+        }
+
+        function updateDefectList() {
+            const defectListElement = document.getElementById('defect-list');
+            
+            if (defects.length === 0) {
+                defectListElement.innerHTML = '<p style="text-align: center; color: #666; font-style: italic;">No defects recorded yet</p>';
+                return;
+            }
+            
+            let html = '';
+            defects.forEach(defect => {
+                const defectTypeName = getDefectTypeName(defect.type);
+                html += `
+                    <div class="defect-item">
+                        <div class="defect-info">
+                            <div class="defect-type">${defectTypeName}</div>
+                            <div class="defect-details">
+                                Size: ${defect.size}" | Position: (${defect.positionX}", ${defect.positionY}")
+                                ${defect.notes ? ' | Notes: ' + defect.notes : ''}
+                            </div>
+                        </div>
+                        <div>
+                            <span class="status-indicator status-pending">Pending</span>
+                            <button class="btn btn-danger" onclick="removeDefect(${defect.id})" style="margin-left: 10px; padding: 5px 10px; font-size: 12px;">Remove</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            defectListElement.innerHTML = html;
+        }
+
+        function getDefectTypeName(type) {
+            const names = {
+                'cracks': 'Cracks',
+                'overlap': 'Overlap (Cold Lap)',
+                'incomplete-fusion': 'Incomplete Fusion',
+                'incomplete-penetration': 'Incomplete Penetration',
+                'porosity-surface': 'Porosity - Surface',
+                'porosity-subsurface': 'Porosity - Subsurface'
+            };
+            return names[type] || type;
+        }
+
+        function clearDefectForm() {
+            document.getElementById('defect-type').value = '';
+            document.getElementById('defect-size').value = '';
+            document.getElementById('defect-position-x').value = '';
+            document.getElementById('defect-position-y').value = '';
+            document.getElementById('defect-notes').value = '';
+        }
+
+        function clearAllDefects() {
+            if (defects.length > 0 && !confirm('Are you sure you want to clear all recorded defects?')) {
+                return;
+            }
+            
+            defects = [];
+            updateDefectList();
+            document.getElementById('evaluate-btn').disabled = true;
+        }
+
+        function validateWeldSetup() {
+            const requiredFields = ['inspector-name', 'inspection-date', 'weld-id', 'weld-class', 'material-thickness', 'weld-type'];
+            let isValid = true;
+            
+            weldSetup = {};
+            
+            for (let fieldId of requiredFields) {
+                const field = document.getElementById(fieldId);
+                const value = field.value;
+                
+                if (!value) {
+                    field.style.borderColor = '#e74c3c';
+                    isValid = false;
+                } else {
+                    field.style.borderColor = '#ddd';
+                    weldSetup[fieldId.replace('-', '_')] = fieldId === 'material-thickness' ? parseFloat(value) : value;
+                }
+            }
+            
+            if (!isValid) {
+                alert('Please complete all weld setup information before evaluating.');
+                return false;
+            }
+            
+            return true;
+        }
+
+        function evaluateWeld() {
+            // Validate setup
+            if (!validateWeldSetup()) {
+                return;
+            }
+            
+            if (defects.length === 0) {
+                alert('Please add at least one defect before evaluating.');
+                return;
+            }
+            
+            // Perform evaluation
+            evaluationResults = performEvaluation();
+            
+            // Display results
+            displayResults();
+            
+            // Show results section
+            document.getElementById('results-section').style.display = 'block';
+            document.getElementById('results-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function performEvaluation() {
+            const results = {
+                overallStatus: 'PASS',
+                defectEvaluations: [],
+                clusters: [],
+                summary: {
+                    totalDefects: defects.length,
+                    passCount: 0,
+                    failCount: 0,
+                    clustersFormed: 0
+                }
+            };
+            
+            const weldClass = weldSetup.weld_class;
+            const materialThickness = weldSetup.material_thickness;
+            const weldType = weldSetup.weld_type;
+            
+            // Step 1: Filter out defects ≤ 0.005" for spacing calculations (footnote b)
+            const significantDefects = defects.filter(d => d.size > 0.005);
+            
+            // Step 2: Check for not-allowed defect types
+            for (let defect of defects) {
+                const criteria = acceptanceCriteria[defect.type];
+                const classCriteria = criteria[weldClass];
+                
+                let evaluation = {
+                    defect: defect,
+                    status: 'PASS',
+                    reasons: [],
+                    applicable: true
+                };
+                
+                // Check if defect type is applicable
+                if (defect.type === 'incomplete-penetration' && weldType !== 'groove') {
+                    evaluation.applicable = false;
+                    evaluation.reasons.push('Incomplete penetration only applies to groove welds');
+                } else if (defect.type === 'porosity-subsurface' && weldClass === 'C') {
+                    evaluation.applicable = false;
+                    evaluation.reasons.push('Subsurface porosity criteria not applicable for Class C');
+                } else if (!classCriteria.allowed && classCriteria.allowed === false) {
+                    evaluation.status = 'FAIL';
+                    evaluation.reasons.push(`${getDefectTypeName(defect.type)} is not allowed for Class ${weldClass}`);
+                }
+                
+                results.defectEvaluations.push(evaluation);
+                
+                if (evaluation.status === 'FAIL') {
+                    results.overallStatus = 'FAIL';
+                    results.summary.failCount++;
+                } else if (evaluation.applicable) {
+                    results.summary.passCount++;
+                }
+            }
+            
+            // Step 3: Evaluate porosity defects (if any)
+            const porosityDefects = defects.filter(d => d.type.includes('porosity'));
+            if (porosityDefects.length > 0) {
+                evaluatePorosityDefects(porosityDefects, results, weldClass, materialThickness);
+            }
+            
+            return results;
+        }
+
+        function evaluatePorosityDefects(porosityDefects, results, weldClass, materialThickness) {
+            // Group by type (surface/subsurface)
+            const surfaceDefects = porosityDefects.filter(d => d.type === 'porosity-surface');
+            const subsurfaceDefects = porosityDefects.filter(d => d.type === 'porosity-subsurface');
+            
+            [surfaceDefects, subsurfaceDefects].forEach(defectGroup => {
+                if (defectGroup.length === 0) return;
+                
+                const defectType = defectGroup[0].type;
+                const criteria = acceptanceCriteria[defectType][weldClass];
+                
+                if (!criteria || !criteria.individualMax) return;
+                
+                // Check individual size limits
+                defectGroup.forEach(defect => {
+                    const maxAllowed = criteria.individualMax(materialThickness);
+                    const evaluation = results.defectEvaluations.find(e => e.defect.id === defect.id);
+                    
+                    if (defect.size > maxAllowed) {
+                        evaluation.status = 'FAIL';
+                        evaluation.reasons.push(`Size ${defect.size}" exceeds maximum allowed ${maxAllowed.toFixed(3)}"`);
+                        results.overallStatus = 'FAIL';
+                    }
+                });
+                
+                // Check spacing requirements and clustering (footnote g)
+                const significantDefects = defectGroup.filter(d => d.size > 0.005);
+                if (significantDefects.length > 1) {
+                    checkDefectClustering(significantDefects, criteria, results, materialThickness);
+                }
+                
+                // Check accumulated length in 3" segments
+                checkAccumulatedLength(defectGroup, criteria, results, materialThickness);
+            });
+        }
+
+        function checkDefectClustering(defects, criteria, results, materialThickness) {
+            // Implementation of footnote (g) clustering logic
+            const clusters = [];
+            const processed = new Set();
+            
+            for (let i = 0; i < defects.length; i++) {
+                if (processed.has(i)) continue;
+                
+                const currentDefect = defects[i];
+                const cluster = [i];
+                
+                // Find nearby defects
+                for (let j = i + 1; j < defects.length; j++) {
+                    if (processed.has(j)) continue;
+                    
+                    const otherDefect = defects[j];
+                    const distance = Math.sqrt(
+                        Math.pow(currentDefect.positionX - otherDefect.positionX, 2) +
+                        Math.pow(currentDefect.positionY - otherDefect.positionY, 2)
+                    );
+                    
+                    const largestSize = Math.max(currentDefect.size, otherDefect.size);
+                    const minSpacing = criteria.spacingMin(largestSize);
+                    
+                    if (distance < minSpacing) {
+                        cluster.push(j);
+                    }
+                }
+                
+                if (cluster.length > 1) {
+                    // Check if cluster meets footnote (g) criteria
+                    const clusterDefects = cluster.map(idx => defects[idx]);
+                    const totalSize = clusterDefects.reduce((sum, d) => sum + d.size, 0);
+                    const maxIndividualAllowed = criteria.individualMax(materialThickness);
+                    
+                    if (totalSize >= maxIndividualAllowed) {
+                        // This cluster should be treated as a single defect
+                        clusters.push({
+                            defects: clusterDefects,
+                            totalSize: totalSize,
+                            maxAllowed: maxIndividualAllowed,
+                            status: totalSize > maxIndividualAllowed ? 'FAIL' : 'PASS'
+                        });
+                        
+                        cluster.forEach(idx => processed.add(idx));
+                    }
+                }
+            }
+            
+            results.clusters = clusters;
+            results.summary.clustersFormed = clusters.length;
+            
+            // Update overall status based on clusters
+            clusters.forEach(cluster => {
+                if (cluster.status === 'FAIL') {
+                    results.overallStatus = 'FAIL';
+                }
+            });
+        }
+
+        function checkAccumulatedLength(defects, criteria, results, materialThickness) {
+            // Sort defects by X position
+            const sortedDefects = [...defects].sort((a, b) => a.positionX - b.positionX);
+            
+            // Check each 3-inch segment
+            for (let i = 0; i < sortedDefects.length; i++) {
+                const startPos = sortedDefects[i].positionX;
+                const endPos = startPos + 3.0; // 3 inch segment
+                
+                const defectsInSegment = sortedDefects.filter(d => 
+                    d.positionX >= startPos && d.positionX <= endPos
+                );
+                
+                if (defectsInSegment.length > 1) {
+                    const totalLength = defectsInSegment.reduce((sum, d) => sum + d.size, 0);
+                    const maxAllowed = criteria.accumulatedMax(materialThickness);
+                    
+                    if (totalLength > maxAllowed) {
+                        // Mark all defects in this segment as failed due to accumulated length
+                        defectsInSegment.forEach(defect => {
+                            const evaluation = results.defectEvaluations.find(e => e.defect.id === defect.id);
+                            evaluation.status = 'FAIL';
+                            evaluation.reasons.push(`Accumulated length ${totalLength.toFixed(3)}" in 3" segment exceeds maximum ${maxAllowed.toFixed(3)}"`);
+                        });
+                        
+                        results.overallStatus = 'FAIL';
+                    }
+                }
+            }
+        }
+
+        function displayResults() {
+            // Update summary cards
+            const summaryHtml = `
+                <div class="summary-card ${evaluationResults.overallStatus === 'PASS' ? 'card-pass' : 'card-fail'}">
+                    <h3>Overall Status</h3>
+                    <h2>${evaluationResults.overallStatus}</h2>
+                </div>
+                <div class="summary-card card-info">
+                    <h3>Total Defects</h3>
+                    <h2>${evaluationResults.summary.totalDefects}</h2>
+                </div>
+                <div class="summary-card card-info">
+                    <h3>Clusters Formed</h3>
+                    <h2>${evaluationResults.summary.clustersFormed}</h2>
+                </div>
+            `;
+            
+            document.getElementById('results-summary').innerHTML = summaryHtml;
+            
+            // Update detailed results
+            let detailsHtml = `
+                <div class="evaluation-header">
+                    AWS D17.1 Detailed Evaluation Report - Class ${weldSetup.weld_class} | Material Thickness: ${weldSetup.material_thickness}"
+                </div>
+                <div class="evaluation-content">
+                    ${generateOverallSummary(evaluationResults, weldSetup)}
+            `;
+            
+            // Individual defect evaluations with detailed explanations
+            evaluationResults.defectEvaluations.forEach(evaluation => {
+                const statusClass = evaluation.status === 'PASS' ? 'status-pass' : 'status-fail';
+                const applicableText = evaluation.applicable ? '' : ' (Not Applicable)';
+                
+                detailsHtml += `
+                    <div style="margin-bottom: 25px; padding: 20px; border: 2px solid ${evaluation.status === 'PASS' ? '#27ae60' : '#e74c3c'}; border-radius: 8px; background: ${evaluation.status === 'PASS' ? '#f8fff8' : '#fff8f8'};">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                            <h4 style="margin: 0; color: #2c3e50;">${getDefectTypeName(evaluation.defect.type)}${applicableText}</h4>
+                            <span class="status-indicator ${statusClass}" style="font-size: 14px; padding: 6px 12px;">${evaluation.status}</span>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 15px; padding: 12px; background: white; border-radius: 5px; border: 1px solid #eee;">
+                            <div><strong>Defect Size:</strong> ${evaluation.defect.size}"</div>
+                            <div><strong>Position:</strong> (${evaluation.defect.positionX}", ${evaluation.defect.positionY}")</div>
+                            <div><strong>Weld Class:</strong> ${weldSetup.weld_class}</div>
+                            <div><strong>Material Thickness:</strong> ${weldSetup.material_thickness}"</div>
+                        </div>
+                        
+                        ${generateDetailedEvaluation(evaluation, weldSetup)}
+                        
+                        ${evaluation.reasons.length > 0 ? `
+                            <div style="margin-top: 15px; padding: 12px; background: #fff3cd; border-left: 4px solid #ffc107; border-radius: 0 5px 5px 0;">
+                                <strong>📋 Evaluation Details:</strong>
+                                <ul style="margin: 8px 0 0 20px; line-height: 1.6;">
+                                    ${evaluation.reasons.map(reason => `<li>${reason}</li>`).join('')}
+                                </ul>
+                            </div>
+                        ` : ''}
+                        
+                        ${evaluation.defect.notes ? `
+                            <div style="margin-top: 12px; padding: 10px; background: #e8f4f8; border-radius: 5px; font-style: italic;">
+                                <strong>Inspector Notes:</strong> ${evaluation.defect.notes}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+            
+            // Cluster information with detailed explanations
+            if (evaluationResults.clusters.length > 0) {
+                detailsHtml += `<h4 style="margin-top: 30px; margin-bottom: 20px; color: #2c3e50;">🔍 AWS D17.1 Defect Clustering Analysis</h4>`;
+                
+                evaluationResults.clusters.forEach((cluster, index) => {
+                    const statusClass = cluster.status === 'PASS' ? 'status-pass' : 'status-fail';
+                    
+                    detailsHtml += `
+                        <div style="margin-bottom: 25px; padding: 20px; border: 2px solid ${cluster.status === 'PASS' ? '#17a2b8' : '#dc3545'}; border-radius: 8px; background: ${cluster.status === 'PASS' ? '#f0f9ff' : '#fff5f5'};">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                                <h5 style="margin: 0; color: #2c3e50;">Cluster ${index + 1} - Grouped Defects</h5>
+                                <span class="status-indicator ${statusClass}" style="font-size: 14px; padding: 6px 12px;">${cluster.status}</span>
+                            </div>
+                            
+                            <div style="padding: 15px; background: white; border-radius: 5px; border: 1px solid #dee2e6; margin-bottom: 15px;">
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                                    <div><strong>Defects in cluster:</strong> ${cluster.defects.length}</div>
+                                    <div><strong>Combined size:</strong> ${cluster.totalSize.toFixed(3)}"</div>
+                                    <div><strong>Individual limit:</strong> ${cluster.maxAllowed.toFixed(3)}"</div>
+                                    <div><strong>Weld Class:</strong> ${weldSetup.weld_class}</div>
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <strong>Defect positions:</strong> ${cluster.defects.map(d => `(${d.positionX}", ${d.positionY}")`).join(', ')}<br>
+                                    <strong>Individual sizes:</strong> ${cluster.defects.map(d => `${d.size}"`).join(', ')}
+                                </div>
+                            </div>
+                            
+                            <div style="padding: 12px; background: ${cluster.status === 'PASS' ? '#d1ecf1' : '#f8d7da'}; border-radius: 5px; border-left: 4px solid ${cluster.status === 'PASS' ? '#17a2b8' : '#dc3545'};">
+                                <strong>${cluster.status === 'PASS' ? '✅' : '❌'} AWS D17.1 Footnote (g) Clustering Rule:</strong><br>
+                                <div style="margin: 8px 0; font-size: 0.9em; line-height: 1.5;">
+                                    When defects are close together (spacing less than minimum allowed), they are treated as a single defect if their combined size equals or exceeds the individual size limit.
+                                </div>
+                                <div style="margin-top: 10px;">
+                                    <strong>Evaluation:</strong><br>
+                                    <div style="margin-left: 15px; font-size: 0.9em;">
+                                        • Combined size: ${cluster.totalSize.toFixed(3)}"<br>
+                                        • Individual size limit: ${cluster.maxAllowed.toFixed(3)}"<br>
+                                        • Result: ${cluster.totalSize >= cluster.maxAllowed ? 
+                                            'Combined size ≥ limit → Treated as single defect → ' + (cluster.status === 'PASS' ? 'Within limits' : 'Exceeds limits') :
+                                            'Combined size < limit → Remains individual defects'
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div style="margin-top: 12px; padding: 8px; background: rgba(255,255,255,0.7); border-radius: 3px; font-size: 0.85em;">
+                                <strong>Reference:</strong> AWS D17.1 Table 7.1 footnote (g) - Adjacent discontinuity clustering rules
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            
+            detailsHtml += '</div>';
+            
+            document.getElementById('evaluation-details').innerHTML = detailsHtml;
+        }
+
+        function generateOverallSummary(results, weldSetup) {
+            const passCount = results.defectEvaluations.filter(e => e.status === 'PASS' && e.applicable).length;
+            const failCount = results.defectEvaluations.filter(e => e.status === 'FAIL').length;
+            const notApplicableCount = results.defectEvaluations.filter(e => !e.applicable).length;
+            
+            // Group defects by type for summary
+            const defectsByType = {};
+            results.defectEvaluations.forEach(evaluation => {
+                const type = evaluation.defect.type;
+                if (!defectsByType[type]) {
+                    defectsByType[type] = { pass: 0, fail: 0, notApplicable: 0 };
+                }
+                if (!evaluation.applicable) {
+                    defectsByType[type].notApplicable++;
+                } else if (evaluation.status === 'PASS') {
+                    defectsByType[type].pass++;
+                } else {
+                    defectsByType[type].fail++;
+                }
+            });
+            
+            return `
+                <div style="margin-bottom: 30px; padding: 20px; background: linear-gradient(135deg, #f8f9fa, #e9ecef); border-radius: 10px; border: 2px solid #dee2e6;">
+                    <h3 style="margin-bottom: 20px; color: #2c3e50; text-align: center;">📋 Executive Summary</h3>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 20px;">
+                        <div style="background: white; padding: 15px; border-radius: 8px; border-left: 5px solid #3498db;">
+                            <h4 style="margin-bottom: 10px; color: #2c3e50;">Inspection Details</h4>
+                            <div style="font-size: 0.9em; line-height: 1.6;">
+                                <strong>Inspector:</strong> ${weldSetup.inspector_name}<br>
+                                <strong>Date:</strong> ${weldSetup.inspection_date}<br>
+                                <strong>Weld ID:</strong> ${weldSetup.weld_id}<br>
+                                <strong>Weld Type:</strong> ${weldSetup.weld_type.charAt(0).toUpperCase() + weldSetup.weld_type.slice(1)}
+                            </div>
+                        </div>
+                        
+                        <div style="background: white; padding: 15px; border-radius: 8px; border-left: 5px solid ${results.overallStatus === 'PASS' ? '#27ae60' : '#e74c3c'};">
+                            <h4 style="margin-bottom: 10px; color: #2c3e50;">Overall Result</h4>
+                            <div style="text-align: center;">
+                                <div style="font-size: 2em; font-weight: bold; color: ${results.overallStatus === 'PASS' ? '#27ae60' : '#e74c3c'}; margin-bottom: 10px;">
+                                    ${results.overallStatus}
+                                </div>
+                                <div style="font-size: 0.9em; color: #666;">
+                                    ${passCount} Pass | ${failCount} Fail | ${notApplicableCount} N/A
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="background: white; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                        <h4 style="margin-bottom: 15px; color: #2c3e50;">Defect Type Summary</h4>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+                            ${Object.entries(defectsByType).map(([type, counts]) => `
+                                <div style="padding: 12px; border: 1px solid #dee2e6; border-radius: 5px; background: #f8f9fa;">
+                                    <div style="font-weight: 600; margin-bottom: 8px;">${getDefectTypeName(type)}</div>
+                                    <div style="font-size: 0.85em;">
+                                        <span style="color: #27ae60;">✓ ${counts.pass}</span> | 
+                                        <span style="color: #e74c3c;">✗ ${counts.fail}</span>
+                                        ${counts.notApplicable > 0 ? ` | <span style="color: #6c757d;">N/A ${counts.notApplicable}</span>` : ''}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    ${results.clusters.length > 0 ? `
+                        <div style="background: #fff3cd; padding: 12px; border-radius: 5px; border-left: 4px solid #ffc107;">
+                            <strong>⚠️ Clustering Analysis:</strong> ${results.clusters.length} defect cluster(s) detected and analyzed per AWS D17.1 footnote (g)
+                        </div>
+                    ` : ''}
+                    
+                    <div style="margin-top: 15px; padding: 12px; background: #e8f4f8; border-radius: 5px; font-size: 0.9em; text-align: center;">
+                        <strong>Standard:</strong> AWS D17.1 Table 7.1 Acceptance Criteria | 
+                        <strong>Class:</strong> ${weldSetup.weld_class} | 
+                        <strong>Material Thickness:</strong> ${weldSetup.material_thickness}"
+                    </div>
+                </div>
+            `;
+        }
+
+        function printReport() {
+            window.print();
+        }
+
+        function generateDetailedEvaluation(evaluation, weldSetup) {
+            const defect = evaluation.defect;
+            const defectType = defect.type;
+            const weldClass = weldSetup.weld_class;
+            const materialThickness = weldSetup.material_thickness;
+            const criteria = acceptanceCriteria[defectType];
+            
+            if (!evaluation.applicable) {
+                return `
+                    <div style="padding: 12px; background: #f8f9fa; border-radius: 5px; border-left: 4px solid #6c757d;">
+                        <strong>🚫 Not Applicable:</strong><br>
+                        ${defectType === 'incomplete-penetration' ? 
+                            'Incomplete penetration criteria only apply to groove welds per AWS D17.1 footnote (a).' :
+                            'Subsurface porosity criteria are not applicable for Class C welds per AWS D17.1 Table 7.1.'
+                        }
+                    </div>
+                `;
+            }
+            
+            // Handle not-allowed defect types
+            if (criteria[weldClass] && criteria[weldClass].allowed === false) {
+                return `
+                    <div style="padding: 12px; background: #f8d7da; border-radius: 5px; border-left: 4px solid #dc3545;">
+                        <strong>❌ AWS D17.1 Criteria - NOT ALLOWED:</strong><br>
+                        Per AWS D17.1 Table 7.1, <strong>${getDefectTypeName(defectType)}</strong> defects are <strong>not allowed</strong> for Class ${weldClass} welds.
+                        <div style="margin-top: 8px; font-size: 0.9em;">
+                            <strong>Measured:</strong> ${defect.size}" (any size fails)<br>
+                            <strong>AWS D17.1 Limit:</strong> Not Allowed
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Handle porosity defects with detailed calculations
+            if (defectType.includes('porosity')) {
+                const classCriteria = criteria[weldClass];
+                if (!classCriteria) return '';
+                
+                const individualMax = classCriteria.individualMax(materialThickness);
+                const accumulatedMax = classCriteria.accumulatedMax(materialThickness);
+                
+                // Calculate thickness-based and absolute limits for display
+                const thicknessBasedIndividual = defectType === 'porosity-surface' ? 
+                    (weldClass === 'A' ? 0.25 * materialThickness : 
+                     weldClass === 'B' ? 0.33 * materialThickness : 0.50 * materialThickness) :
+                    (weldClass === 'A' ? 0.33 * materialThickness : 0.50 * materialThickness);
+                     
+                const absoluteIndividual = defectType === 'porosity-surface' ? 
+                    (weldClass === 'A' ? 0.030 : weldClass === 'B' ? 0.060 : 0.090) :
+                    (weldClass === 'A' ? 0.060 : 0.090);
+                
+                const thicknessBasedAccumulated = defectType === 'porosity-surface' ? 
+                    (weldClass === 'A' ? 1.0 * materialThickness : 
+                     weldClass === 'B' ? 1.33 * materialThickness : 2.0 * materialThickness) :
+                    (weldClass === 'A' ? 1.33 * materialThickness : 2.0 * materialThickness);
+                     
+                const absoluteAccumulated = defectType === 'porosity-surface' ? 
+                    (weldClass === 'A' ? 0.12 : weldClass === 'B' ? 0.24 : 0.36) :
+                    (weldClass === 'A' ? 0.24 : 0.36);
+                
+                const spacingMultiplier = defectType === 'porosity-surface' ? 
+                    (weldClass === 'A' ? 8 : weldClass === 'B' ? 4 : 2) :
+                    (weldClass === 'A' ? 4 : 2);
+                
+                return `
+                    <div style="padding: 12px; background: ${evaluation.status === 'PASS' ? '#d4edda' : '#f8d7da'}; border-radius: 5px; border-left: 4px solid ${evaluation.status === 'PASS' ? '#28a745' : '#dc3545'};">
+                        <strong>${evaluation.status === 'PASS' ? '✅' : '❌'} AWS D17.1 Porosity Criteria Analysis:</strong><br>
+                        
+                        <div style="margin: 10px 0;">
+                            <strong>Individual Size Limit:</strong><br>
+                            <div style="margin-left: 15px; font-size: 0.9em;">
+                                • Thickness-based: ${thicknessBasedIndividual.toFixed(3)}" (${defectType === 'porosity-surface' ? 
+                                    (weldClass === 'A' ? '0.25' : weldClass === 'B' ? '0.33' : '0.50') :
+                                    (weldClass === 'A' ? '0.33' : '0.50')} × ${materialThickness}")<br>
+                                • Absolute limit: ${absoluteIndividual.toFixed(3)}"<br>
+                                • <strong>Applied limit: ${individualMax.toFixed(3)}" (whichever is less)</strong><br>
+                                • <strong>Measured: ${defect.size}"</strong> ${defect.size <= individualMax ? '✓ PASS' : '✗ FAIL'}
+                            </div>
+                        </div>
+                        
+                        <div style="margin: 10px 0;">
+                            <strong>Spacing Requirement:</strong><br>
+                            <div style="margin-left: 15px; font-size: 0.9em;">
+                                • Minimum spacing: ${spacingMultiplier} × size of largest adjacent discontinuity<br>
+                                • Note: Discontinuities ≤ 0.005" are ignored per footnote (b)
+                            </div>
+                        </div>
+                        
+                        <div style="margin: 10px 0;">
+                            <strong>Accumulated Length (3" segment):</strong><br>
+                            <div style="margin-left: 15px; font-size: 0.9em;">
+                                • Thickness-based: ${thicknessBasedAccumulated.toFixed(3)}" (${defectType === 'porosity-surface' ? 
+                                    (weldClass === 'A' ? '1.0' : weldClass === 'B' ? '1.33' : '2.0') :
+                                    (weldClass === 'A' ? '1.33' : '2.0')} × ${materialThickness}")<br>
+                                • Absolute limit: ${absoluteAccumulated.toFixed(3)}"<br>
+                                • <strong>Applied limit: ${accumulatedMax.toFixed(3)}" (whichever is less)</strong>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top: 12px; padding: 8px; background: rgba(255,255,255,0.7); border-radius: 3px; font-size: 0.85em;">
+                            <strong>Reference:</strong> AWS D17.1 Table 7.1 - ${getDefectTypeName(defectType)} - Class ${weldClass}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            return '';
+        }
+
+        function startNewEvaluation() {
+            if (confirm('Are you sure you want to start a new evaluation? All current data will be lost.')) {
+                // Reset all data
+                defects = [];
+                weldSetup = {};
+                evaluationResults = {};
+                
+                // Clear all forms
+                document.querySelectorAll('input, select, textarea').forEach(field => {
+                    if (field.type === 'date') {
+                        field.valueAsDate = new Date();
+                    } else {
+                        field.value = '';
+                    }
+                    field.style.borderColor = '#ddd';
+                });
+                
+                // Update displays
+                updateDefectList();
+                document.getElementById('evaluate-btn').disabled = true;
+                document.getElementById('results-section').style.display = 'none';
+                
+                // Scroll to top
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+    </script>
+</body>
+</html>
